@@ -19,6 +19,23 @@ function setup_user_group(){
     x sudo usermod -aG video,i2c,input "$(whoami)"
   fi
 }
+function setup_sddm(){
+  # Login screen: ii theme fed by scripts/colors/sync-sddm.sh through a user-owned dir,
+  # since the greeter can't read $HOME.
+  local theme=/usr/share/sddm/themes/ii state=/var/lib/ii-sddm
+  x sudo rsync -a --chown=root:root --delete --exclude theme.conf.user dots-extra/sddm/ii/ "$theme/"
+  x sudo install -d -o "$(id -u)" -g "$(id -g)" -m 755 "$state"
+  x sudo ln -sfn "$state/theme.conf" "$theme/theme.conf.user"
+  x sudo install -Dm644 dots-extra/sddm/10-ii.conf /etc/sddm.conf.d/10-ii.conf
+  x dots/.config/quickshell/ii/scripts/colors/sync-sddm.sh
+  # Don't take over from another display manager the user picked.
+  local dm; dm="$(readlink /etc/systemd/system/display-manager.service || true)"
+  if [[ -z "$dm" || "$dm" == */sddm.service ]]; then
+    x sudo systemctl enable sddm
+  else
+    echo -e "${STY_YELLOW}Display manager ${dm##*/} is enabled; leaving it. Run \"sudo systemctl enable -f sddm\" to use the ii login screen.${STY_RST}"
+  fi
+}
 #####################################################################################
 # These python packages are installed using uv into the venv (virtual environment). Once the folder of the venv gets deleted, they are all gone cleanly. So it's considered as setups, not dependencies.
 showfun install-python-packages
@@ -49,6 +66,10 @@ if [[ -d /run/systemd/system ]]; then
       fi
     fi
     v sudo systemctl enable bluetooth --now
+    if command -v sddm >/dev/null; then
+      showfun setup_sddm
+      v setup_sddm
+    fi
   else
     echo -e "${STY_RED}Systemd detected, but the systemctl command is unavailable.${STY_RST}"
     pause
