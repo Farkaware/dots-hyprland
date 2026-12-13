@@ -32,4 +32,5 @@ if status is-interactive
     end
 
     source ~/.env
+    source ~/.alias
 end
