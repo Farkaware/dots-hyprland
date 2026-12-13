@@ -31,6 +31,9 @@ case "${SKIP_FISH}" in
   true) true;;
   *)
     install_dir__sync_exclude dots/.config/fish "$XDG_CONFIG_HOME"/fish "conf.d"
+    # Make interactive bash (VS Code, other IDE terminals) hand off to fish
+    bash_handoff='[[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/fish/bash-handoff.sh" ]] && source "${XDG_CONFIG_HOME:-$HOME/.config}/fish/bash-handoff.sh"'
+    grep -qxF "$bash_handoff" "$HOME/.bashrc" 2>/dev/null || printf '\n%s\n' "$bash_handoff" >> "$HOME/.bashrc"
     ;;
 esac
 
